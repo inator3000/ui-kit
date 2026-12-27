@@ -77,6 +77,8 @@ export async function consumeSse(
   response: Response,
   signal: AbortSignal,
   onEvent: (event: ServerSentEvent) => void,
+  /** Called for everything the server sends, a keepalive comment included. */
+  onActivity?: () => void,
 ): Promise<void> {
   if (!response.body) throw new Error('Event stream is unavailable')
   const reader = response.body.getReader()
@@ -86,10 +88,14 @@ export async function consumeSse(
   const decoder = createSseDecoder(event => {
     if (!signal.aborted) onEvent(event)
   })
+  // A read waits for the next bytes, which may never come.
+  const cancel = () => { reader.cancel().catch(() => undefined) }
+  signal.addEventListener('abort', cancel, { once: true })
   try {
     while (!signal.aborted) {
       const { value, done } = await reader.read()
       if (done) break
+      onActivity?.()
       decoder.push(textDecoder.decode(value, { stream: true }))
     }
     if (!signal.aborted) {
@@ -97,6 +103,7 @@ export async function consumeSse(
       decoder.finish()
     }
   } finally {
+    signal.removeEventListener('abort', cancel)
     if (signal.aborted) await reader.cancel().catch(() => undefined)
     reader.releaseLock()
   }

@@ -55,7 +55,8 @@ export interface EventStreamOptions {
   /**
    * Keep the stream open across drops.
    *
-   * A drop is a clean end, a network failure, a 5xx, a 408 or a 429. Any other
+   * A drop is a clean end, a network failure, a 5xx, a 408, a 429 or a silence
+   * (see `silenceLimitMs`). Any other
    * 4xx is a refusal: the server has answered, and the same request gets the
    * same answer. A refusal ends the stream for good, whatever
    * `shouldReconnect` would say, and is delivered as the failure that ended it.
@@ -99,6 +100,16 @@ export interface EventStreamOptions {
    * or without `reconnect`; `shouldReconnect` is asked before every reopen.
    */
   revokedEvent?: string
+  /**
+   * How long the server may send nothing before the connection counts as
+   * dropped. A network that goes away without a word (sleep, another Wi-Fi, a
+   * router that restarts) leaves a stream that looks open and never delivers
+   * anything again. Any byte counts, so a server that sends a keepalive comment
+   * is never silent: backend-kit's `event_stream` sends one every 15 s.
+   * Defaults to 40 000. `null` waits forever, for a server that sends nothing
+   * while it has no event.
+   */
+  silenceLimitMs?: number | null
 }
 
 export interface EventStream {
@@ -110,9 +121,15 @@ export interface EventStream {
 // restarting, short enough that a page left open comes back on its own.
 const RECONNECT_DELAYS_MS = [1000, 2000, 4000, 8000, 15000]
 
+// Two keepalives of backend-kit's `event_stream` missed, and some to spare.
+const SILENCE_LIMIT_MS = 40_000
+const SILENCE_CHECK_MS = 5_000
+
 // Revokes in a row, with no event between them, that end a stream. One reopen
 // can still carry an access token about to expire, so two are not enough.
 const REVOKES_THAT_END = 3
+
+const SILENCE_MESSAGE = 'The live updates went silent'
 
 // 408 and 429 say "not now" rather than "no", so they are retried like a 5xx.
 function isRefusal(error: unknown): boolean {
@@ -139,6 +156,7 @@ export function openEventStream(
   options: EventStreamOptions = {},
 ): EventStream {
   const reportError = options.reportError ?? true
+  const silenceLimit = options.silenceLimitMs === undefined ? SILENCE_LIMIT_MS : options.silenceLimitMs
   const controller = new AbortController()
   const { signal } = controller
 
@@ -195,15 +213,28 @@ export function openEventStream(
     // carried here across reconnects; an empty `id:` line clears it.
     let lastId: string | null = null
     while (!signal.aborted) {
-      // The body of each connection is read under its own signal, so a
-      // revoke can close it without ending the stream.
+      // Each connection has its own signal, so a revoke or a silence can close
+      // it without ending the stream.
       const connection = new AbortController()
-      const close = () => connection.abort()
+      const close = () => connection.abort(signal.reason)
+      signal.addEventListener('abort', close, { once: true })
       let revoked = false
+      let silent = false
+      let heardAt = performance.now()
+      const heard = () => { heardAt = performance.now() }
+      // An answer that never comes is a silence too: on a dead HTTP/2
+      // connection the reopen itself would hang.
+      const silenceCheck = silenceLimit === null ? undefined : setInterval(() => {
+        if (performance.now() - heardAt < silenceLimit) return
+        silent = true
+        connection.abort()
+      }, Math.min(SILENCE_CHECK_MS, silenceLimit))
+      // Under Node a stream left open must not keep the process alive.
+      ;(silenceCheck as { unref?: () => void } | undefined)?.unref?.()
       try {
-        const response = await request(path, { signal, responseType: 'response' })
+        const response = await request(path, { signal: connection.signal, responseType: 'response' })
         if (signal.aborted) return
-        signal.addEventListener('abort', close, { once: true })
+        heard()
         const reconnected = everConnected
         everConnected = true
         attempt = 0
@@ -225,9 +256,11 @@ export function openEventStream(
           } catch {
             // A malformed frame or a failing handler must not close a live stream.
           }
-        })
-      } catch (error) {
-        if (aborted(error) && !revoked) return
+        }, heard)
+        if (silent) throw new Error(SILENCE_MESSAGE)
+      } catch (caught) {
+        const error = silent ? new Error(SILENCE_MESSAGE) : caught
+        if (signal.aborted || (aborted(error) && !revoked)) return
         // A refusal ends even a reconnecting stream: asking again only gets it
         // again, every 15s, for as long as the page stays open. A revoke
         // closed its connection itself; reopening is decided below.
@@ -242,6 +275,7 @@ export function openEventStream(
           return
         }
       } finally {
+        clearInterval(silenceCheck)
         signal.removeEventListener('abort', close)
       }
       if (signal.aborted) return

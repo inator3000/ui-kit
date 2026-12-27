@@ -571,7 +571,12 @@ onBeforeUnmount(() => stream.abort())
 - Without `reconnect`, the first failure ends the stream.
 - With `reconnect`, a drop is retried after 1 s, 2 s, 4 s, 8 s, then every
   15 s; a successful connect resets the delay. A drop is a clean end, a
-  network failure, a 5xx, a `408` or a `429`.
+  network failure, a 5xx, a `408`, a `429` or a silence.
+- A silence is 40 s without a byte (`silenceLimitMs`), before the answer or
+  after it: a network that went away without a word leaves a stream that looks
+  open. A keepalive comment counts as a sign of life, and backend-kit's
+  `event_stream` sends one every 15 s. Pass `silenceLimitMs: null` for a server
+  that sends nothing while it has no event.
 - Any other 4xx is a refusal and ends even a reconnecting stream: the same
   request would get the same answer.
 - The failure that ends a stream reaches `onEvent` as

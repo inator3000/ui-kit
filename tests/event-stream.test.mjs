@@ -44,6 +44,20 @@ function fakeTimers(t, { auto }) {
   }
 }
 
+// The signals made from here on; `signal()` is the first, the stream's own.
+function recordSignals(t) {
+  const RealAbortController = globalThis.AbortController
+  const signals = []
+  globalThis.AbortController = class extends RealAbortController {
+    constructor() {
+      super()
+      signals.push(this.signal)
+    }
+  }
+  t.after(() => { globalThis.AbortController = RealAbortController })
+  return { signal: () => signals[0] }
+}
+
 function eventBody(frames, signal, { hold = false } = {}) {
   return new ReadableStream({
     start(controller) {
@@ -287,14 +301,15 @@ test('a handler that throws on the final error report does not reject', async t 
 
 test('retries keep at most one abort listener, and abort during a wait removes it', async t => {
   const timers = fakeTimers(t, { auto: false })
+  // Every request has its own signal; the listeners are on the stream's.
+  const { signal } = recordSignals(t)
   const { request, calls } = scriptedRequest([503, 503, 503, 503, 503, 503])
   const stream = openEventStream(request, '/accounts/8/events', () => {}, { reconnect: true })
-  const { signal } = calls[0].options
 
   for (let retry = 1; retry <= 5; retry += 1) {
     await flush()
     assert.equal(calls.length, retry)
-    assert.equal(getEventListeners(signal, 'abort').length, 1, `retry ${retry}`)
+    assert.equal(getEventListeners(signal(), 'abort').length, 1, `retry ${retry}`)
     timers.fire()
   }
   await flush()
@@ -303,7 +318,7 @@ test('retries keep at most one abort listener, and abort during a wait removes i
 
   stream.abort()
   await flush()
-  assert.equal(getEventListeners(signal, 'abort').length, 0)
+  assert.equal(getEventListeners(signal(), 'abort').length, 0)
   assert.equal(waiting.cleared, true)
   timers.fire()
   await flush()
@@ -496,4 +511,105 @@ test('without revokedEvent a revoked event is delivered like any other', async t
 
   assert.equal(calls.length, 1)
   assert.deepEqual(events, [[{ reason: 'access_revoked' }, 'revoked']])
+})
+
+// A server whose bytes stop while the connection stays open: what a network
+// that went away without a word looks like. `beat` sends a keepalive.
+function silentServer() {
+  const calls = []
+  const request = (path, { signal }) => {
+    const call = { signal, cancelled: false }
+    calls.push(call)
+    // The third request is never answered: the network is still away.
+    if (calls.length === 3) {
+      return new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }))
+    }
+    const body = new ReadableStream({
+      start(controller) { call.send = text => controller.enqueue(encoder.encode(text)) },
+      cancel() { call.cancelled = true },
+    })
+    return Promise.resolve(new Response(body, { headers: { 'Content-Type': 'text/event-stream' } }))
+  }
+  return { request, calls }
+}
+
+function mockClock(t) {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] })
+  let now = 0
+  t.mock.method(performance, 'now', () => now)
+  return async seconds => {
+    for (let second = 0; second < seconds; second += 1) {
+      now += 1000
+      t.mock.timers.tick(1000)
+      await flush(3)
+    }
+  }
+}
+
+test('a stream that goes silent is dropped and reopened, and keepalives keep it open', async t => {
+  const pass = mockClock(t)
+  const { request, calls } = silentServer()
+  const events = []
+  const changes = []
+  let resyncs = 0
+  const stream = openEventStream(request, '/cert/stream', data => events.push(data), {
+    reconnect: true,
+    onConnectionChange: connected => changes.push(connected),
+    onResync: () => { resyncs += 1 },
+  })
+  await flush(3)
+  // A quiet but living server: a comment every 15 s, for five minutes.
+  for (let beat = 0; beat < 20; beat += 1) {
+    await pass(15)
+    calls[0].send(': keep-alive\n\n')
+    await flush(3)
+  }
+  assert.equal(calls.length, 1)
+  assert.deepEqual(changes, [true])
+
+  await pass(30)
+  assert.equal(calls.length, 1, 'half a minute is not a silence yet')
+  await pass(20)
+  assert.equal(calls.length, 2)
+  assert.ok(calls[0].cancelled, 'the dead connection is closed')
+  assert.deepEqual(changes, [true, false, true])
+  assert.equal(resyncs, 1)
+  calls[1].send('data: {"n":2}\n\n')
+  await flush(3)
+  assert.deepEqual(events, [{ n: 2 }])
+
+  // The network is away: the reopen is never answered, and is given up too.
+  await pass(50)
+  assert.equal(calls.length, 3)
+  await pass(50)
+  assert.equal(calls.length, 4)
+  assert.deepEqual(changes, [true, false, true, false, false, true])
+
+  stream.abort()
+  await pass(120)
+  assert.equal(calls.length, 4)
+  assert.deepEqual(events, [{ n: 2 }], 'nothing is reported')
+})
+
+test('without reconnect a silence ends the stream and is reported', async t => {
+  const pass = mockClock(t)
+  const { request, calls } = silentServer()
+  const events = []
+  openEventStream(request, '/jobs/1/events', data => events.push(data))
+  await pass(50)
+  assert.equal(calls.length, 1)
+  assert.deepEqual(events, [{ type: 'error', message: 'The live updates went silent' }])
+})
+
+test('silenceLimitMs null waits for a server that sends no keepalive', async t => {
+  const pass = mockClock(t)
+  const { request, calls } = silentServer()
+  const events = []
+  const stream = openEventStream(request, '/jobs/1/events', data => events.push(data), { reconnect: true, silenceLimitMs: null })
+  await pass(600)
+  assert.equal(calls.length, 1)
+  calls[0].send('data: {"n":1}\n\n')
+  await flush(3)
+  assert.deepEqual(events, [{ n: 1 }])
+  stream.abort()
 })
