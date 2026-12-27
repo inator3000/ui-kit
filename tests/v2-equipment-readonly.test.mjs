@@ -100,6 +100,17 @@ for (const [name, act] of Object.entries(ways)) {
   })
 }
 
+test("the diagnostics' Refresh live state says so too", { skip }, async () => {
+  await open({ readonly: true })
+  await button('View Walking pad diagnostics').click()
+  await settle()
+  await page.evaluate(() => window.fixture.fail('network'))
+  await page.locator('dialog[open]').getByRole('button', { name: 'Refresh live state' }).click()
+  await settle()
+  assert.match(await said(), UNREACHED)
+  assert.doesNotMatch(await said(), /Failed to fetch/)
+})
+
 test("the diagnostics' Test connection says so too", { skip }, async () => {
   await open({})
   await button('View Walking pad diagnostics').click()
