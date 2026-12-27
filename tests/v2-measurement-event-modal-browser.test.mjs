@@ -256,3 +256,21 @@ test('on a phone, a group chip reached with Tab comes into view clear of the fad
   }
   await page.evaluate(() => window.setShown(false))
 })
+
+test('with another zone chosen in Preferences it opens on that zone’s day and time and logs them as such', { skip }, async () => {
+  // Kiritimati is 14 hours ahead of UTC, further than any clock this runs on is likely to be.
+  await page.evaluate(() => window.setTimeZone('Pacific/Kiritimati'))
+  const before = Math.floor(Date.now() / 60_000) * 60_000
+  const { dialog, log } = await typeWeight('80')
+  const there = at => new Date(at + 14 * 3_600_000).toISOString().slice(0, 16)
+  const date = dialog.locator('input[type="date"]')
+  const time = dialog.locator('input[type="time"]')
+  const shown = `${await date.inputValue()}T${(await time.inputValue()).slice(0, 5)}`
+  assert.ok(shown >= there(before) && shown <= there(Date.now()), `opened on ${shown}`)
+  await date.fill('2026-12-25')
+  await time.fill('09:30')
+  await log.click()
+  const [submitted] = await page.evaluate(() => window.submitted)
+  assert.equal(submitted.measured_at, '2026-12-24T19:30:00.000Z')
+  await page.evaluate(() => window.setTimeZone(null))
+})

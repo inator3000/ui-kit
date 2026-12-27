@@ -116,6 +116,7 @@
 import { computed, nextTick, reactive, ref, useTemplateRef, watch } from 'vue'
 import type { MeasurementEventDraft, MeasurementGroup, MeasurementRepository } from './measurementTypes'
 import { measurementGroupVisibleOptionalKeys } from './measurementModel'
+import { timeKey, todayKey, zoneInstant } from '../datetime/format'
 import { parseDecimalInput } from '../runtime/decimals'
 
 /** An entity's id (the root's `EntityId`; v2 says `string`). */
@@ -214,21 +215,18 @@ function eventValues() {
   })
 }
 
+// The date and the time as the page's zone's clock reads them (Preferences', else the browser's).
+const measuredAt = computed(() => zoneInstant(form.date ?? '', form.time ?? ''))
 const canSubmit = computed(() => {
   const entered = eventValues()
   return Boolean(
     group.value
-    && form.date
-    && form.time
+    && measuredAt.value
     && entered.length
     && !members.value.some(member => isInvalid(member.definition.id))
     && requiredMembers.value.every(member => entered.some(value => value.definition_id === member.definition.id)),
   )
 })
-
-function pad(value: number) {
-  return String(value).padStart(2, '0')
-}
 
 function resetValues() {
   Object.keys(values).forEach((key) => { delete values[key] })
@@ -240,9 +238,9 @@ function reset() {
     ?? groups.value[0]
   groupId.value = preferred?.id ?? null
   resetValues()
-  const now = new Date()
-  form.date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-  form.time = `${pad(now.getHours())}:${pad(now.getMinutes())}`
+  const now = Date.now()
+  form.date = todayKey(now)
+  form.time = timeKey(now)
   form.source = 'manual'
   form.notes = ''
   opened.value = formText()
@@ -263,12 +261,11 @@ function selectGroup(id: EntityId) {
 }
 
 function submit() {
-  if (!group.value || !canSubmit.value) return
+  if (!group.value || !canSubmit.value || !measuredAt.value) return
   emit('submit', {
     group_id: group.value.id,
     values: eventValues(),
-    // The date and the time as the user's clock reads them.
-    measured_at: new Date(`${form.date}T${form.time}`).toISOString(),
+    measured_at: measuredAt.value,
     source: form.source.trim() || 'manual',
     notes: form.notes.trim() || null,
   })

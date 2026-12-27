@@ -15,6 +15,12 @@ A minor release: a typed day and time in the zone chosen in Preferences.
 - `timeKey(at)`: a moment's `HH:mm` on that clock, beside `todayKey(at)` for its
   day.
 
+### Fixed
+
+- `MeasurementEventModal` opens on the day and time of the page's zone and reads
+  them back in it. With another zone chosen in Preferences the measurement was
+  stored hours off.
+
 ### Upgrading
 
 - Nothing to change.

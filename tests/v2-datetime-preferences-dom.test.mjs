@@ -282,7 +282,9 @@ test('a typed day and time are the chosen zone\'s, there and back', () => {
   assert.equal(timeKey(Date.parse('2026-12-24T18:40:00Z'), 'Asia/Kolkata'), '00:10')
   // A year on its way to 2026 is that year; a day or time there is not is null.
   assert.equal(zoneInstant('0020-12-25', '10:00', 'UTC'), '0020-12-25T10:00:00.000Z')
-  for (const [day, time] of [['', '10:00'], ['2026-12-25', ''], ['2026-02-30', '10:00'], ['2026-12-25', '24:00'], ['2026-12-25', '9:5']]) {
+  // The seconds a TimeInput keeps from a stored value count.
+  assert.equal(zoneInstant('2026-12-25', '09:30:15', 'UTC'), '2026-12-25T09:30:15.000Z')
+  for (const [day, time] of [['0000-01-01', '00:00'], ['', '10:00'], ['2026-12-25', ''], ['2026-02-30', '10:00'], ['2026-12-25', '24:00'], ['2026-12-25', '9:5']]) {
     assert.equal(zoneInstant(day, time), null, `${day} ${time}`)
   }
   prefs.timeZone.value = null

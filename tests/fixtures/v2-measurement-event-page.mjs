@@ -3,6 +3,7 @@
 // `window.setShown(show, saving, groupId)` shows or hides it, saving or not, on
 // a group (weight by default); `window.submitted` lists the drafts it emitted.
 import { createApp, h, nextTick, reactive } from 'vue'
+import { useDateTimePreferences } from '../../dist/v2.js'
 import { MeasurementEventModal } from '../../dist/v2-measurements.js'
 
 const definition = {
@@ -61,3 +62,4 @@ window.setShown = async (show, saving = false, groupId = null) => {
   await nextTick()
 }
 window.isShown = () => state.show
+window.setTimeZone = (zone) => { useDateTimePreferences().timeZone.value = zone }

@@ -431,7 +431,7 @@ export function dayRange(start: string, end: string = start, timeZone?: string):
   return { since: new Date(since).toISOString(), until: new Date(until).toISOString() }
 }
 
-const TIME_KEY = /^([01]\d|2[0-3]):([0-5]\d)$/
+const TIME_KEY = /^([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d)(?:\.\d+)?)?$/
 
 /**
  * The time of day at `at` on the page's zone's clock, as `HH:mm`: what a
@@ -443,7 +443,8 @@ export function timeKey(at: number | Date = Date.now(), timeZone?: string): stri
 }
 
 /**
- * The moment a typed day (`yyyy-MM-dd`) and time (`HH:mm`) name on the page's
+ * The moment a typed day (`yyyy-MM-dd`) and time (`HH:mm`, or with the seconds
+ * a `TimeInput` keeps from its model) name on the page's
  * zone's clock (the chosen one, else the browser's; `timeZone` overrides it),
  * the way back from `todayKey(at)` and `timeKey(at)`. A time the clock goes
  * through twice is the first of the two; one it skips is as much later, as
@@ -453,7 +454,8 @@ export function zoneInstant(day: string, time: string, timeZone?: string): strin
   const clock = TIME_KEY.exec(time)
   if (!DATE_KEY.test(day) || !clock) return null
   const [year, month, date] = day.split('-').map(Number)
-  const wall = utcOf(year, month, date, Number(clock[1]), Number(clock[2]))
+  if (year === 0) return null
+  const wall = utcOf(year, month, date, Number(clock[1]), Number(clock[2]), Number(clock[3] ?? 0))
   if (new Date(wall).getUTCMonth() !== month - 1 || new Date(wall).getUTCDate() !== date) return null
   const zone = timeZone ?? preferredTimeZone()
   // The offsets either side cover a clock change near the time.
