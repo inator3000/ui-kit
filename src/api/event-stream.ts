@@ -124,6 +124,9 @@ const RECONNECT_DELAYS_MS = [1000, 2000, 4000, 8000, 15000]
 // Two keepalives of backend-kit's `event_stream` missed, and some to spare.
 const SILENCE_LIMIT_MS = 40_000
 const SILENCE_CHECK_MS = 5_000
+// After a silence the browser may send the reopen over another connection of
+// the same dead network, one after the other: each gets this long to answer.
+const REOPEN_ANSWER_LIMIT_MS = 10_000
 
 // Revokes in a row, with no event between them, that end a stream. One reopen
 // can still carry an access token about to expire, so two are not enough.
@@ -208,6 +211,7 @@ export function openEventStream(
     let revokes = 0
     let quietReopen = false
     let everConnected = false
+    let afterSilence = false
     // The SSE rules keep the last id for the whole stream. Every connection
     // gets a fresh decoder, so the id as of the last delivered event is
     // carried here across reconnects; an empty `id:` line clears it.
@@ -224,8 +228,10 @@ export function openEventStream(
       const heard = () => { heardAt = performance.now() }
       // An answer that never comes is a silence too: on a dead HTTP/2
       // connection the reopen itself would hang.
+      let answered = false
       const silenceCheck = silenceLimit === null ? undefined : setInterval(() => {
-        if (performance.now() - heardAt < silenceLimit) return
+        const limit = afterSilence && !answered ? Math.min(REOPEN_ANSWER_LIMIT_MS, silenceLimit) : silenceLimit
+        if (performance.now() - heardAt < limit) return
         silent = true
         connection.abort()
       }, Math.min(SILENCE_CHECK_MS, silenceLimit))
@@ -234,6 +240,7 @@ export function openEventStream(
       try {
         const response = await request(path, { signal: connection.signal, responseType: 'response' })
         if (signal.aborted) return
+        answered = true
         heard()
         const reconnected = everConnected
         everConnected = true
@@ -276,6 +283,7 @@ export function openEventStream(
         }
       } finally {
         clearInterval(silenceCheck)
+        afterSilence = silent
         signal.removeEventListener('abort', close)
       }
       if (signal.aborted) return

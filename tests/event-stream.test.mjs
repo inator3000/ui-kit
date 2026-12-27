@@ -578,10 +578,10 @@ test('a stream that goes silent is dropped and reopened, and keepalives keep it 
   await flush(3)
   assert.deepEqual(events, [{ n: 2 }])
 
-  // The network is away: the reopen is never answered, and is given up too.
+  // The network is away: the reopen is never answered, and is given up sooner.
   await pass(50)
   assert.equal(calls.length, 3)
-  await pass(50)
+  await pass(15)
   assert.equal(calls.length, 4)
   assert.deepEqual(changes, [true, false, true, false, false, true])
 

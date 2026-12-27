@@ -575,7 +575,8 @@ onBeforeUnmount(() => stream.abort())
 - A silence is 40 s without a byte (`silenceLimitMs`), before the answer or
   after it: a network that went away without a word leaves a stream that looks
   open. A keepalive comment counts as a sign of life, and backend-kit's
-  `event_stream` sends one every 15 s. Pass `silenceLimitMs: null` for a server
+  `event_stream` sends one every 15 s. A reopen after a silence has 10 s to be
+  answered before the next try. Pass `silenceLimitMs: null` for a server
   that sends nothing while it has no event.
 - Any other 4xx is a refusal and ends even a reconnecting stream: the same
   request would get the same answer.

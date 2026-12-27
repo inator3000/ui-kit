@@ -23,7 +23,8 @@ every brand.
   called under the `AppScaffold`, forgets its tokens at a switch by itself.
 - `openEventStream`: a network that went away without a word (sleep, another
   Wi-Fi) left a stream that looked open and never delivered anything again. 40 s
-  without a byte now count as a drop, before the answer as well as after it.
+  without a byte now count as a drop, before the answer as well as after it, and
+  a reopen after such a drop is given up after 10 s without an answer.
   Keepalive comments count as a sign of life; backend-kit's `event_stream` sends
   one every 15 s.
 - `Button`: the main button's label is at 4.5:1 or more on every surface with
