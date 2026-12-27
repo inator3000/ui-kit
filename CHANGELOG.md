@@ -2,6 +2,42 @@
 
 ## Unreleased
 
+## 3.13.0 — 2026-12-27
+
+A minor release: the API tokens of the workspace in use, a live stream that
+comes back after a silent network drop, and a main button that is readable with
+every brand.
+
+### Added
+
+- `openEventStream`: `silenceLimitMs` (40 000 by default, `null` for none), how
+  long the server may send nothing before the connection counts as dropped.
+
+### Fixed
+
+- `SettingsTokensPage`: after a workspace switch the page listed the tokens of
+  the workspace left behind, hid the new one's, and Revoke failed, until the
+  page was reloaded (in an application whose Settings stay mounted). It loads
+  every time it opens and again after a switch, shows "Loading tokens"
+  meanwhile, and drops a late answer for the old workspace. `useTokenManager`,
+  called under the `AppScaffold`, forgets its tokens at a switch by itself.
+- `openEventStream`: a network that went away without a word (sleep, another
+  Wi-Fi) left a stream that looked open and never delivered anything again. 40 s
+  without a byte now count as a drop, before the answer as well as after it.
+  Keepalive comments count as a sign of life; backend-kit's `event_stream` sends
+  one every 15 s.
+- `Button`: the main button's label is at 4.5:1 or more on every surface with
+  every brand. todoinator's clay (4.12:1 at worst) and deviceinator's red
+  (3.65:1) are lightened for it as far as it takes; every other brand's label
+  keeps its colour.
+
+### Upgrading
+
+- Nothing to change. An application that streams from a server without a
+  keepalive passes `silenceLimitMs: null`.
+- Opening the API tokens page sends one request each time, also when it was
+  open before.
+
 ## 3.12.0 — 2026-12-27
 
 A minor release: a typed day and time in the zone chosen in Preferences.
