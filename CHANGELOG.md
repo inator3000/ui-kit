@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+## 3.14.0 — 2026-12-28
+
+A minor release: a page's own Save bar that stays in view on a phone, a hook for
+a workspace switch, and three small targets that are easier to hit.
+
+### Added
+
+- `AppScaffold`: `pageFixedToScreen` (off by default). On a phone a
+  `position: fixed` element of the page (an editor's Save bar) was held to the
+  page by the pull to refresh around it, so on a long page it stood at the page's
+  end. With the prop it is held to the screen, also while the page is pulled.
+- `createAuthStoreController`: `onWorkspaceSwitched({ user, previousWorkspaceId,
+  activeWorkspaceId })`, called at once when `setActiveWorkspace` makes another
+  workspace the active one. `onUserApplied` is not called then, as before, so an
+  application that clears its stores there kept the old workspace's rows.
+
+### Fixed
+
+- Targets under 24px: the wordmark in a phone's bar (22 or 23px high in some
+  apps, now 34 or more), the sortable heads of the API tokens, Users and Members
+  tables (16px, now 28) and, for a mouse, the ⓘ beside a notification channel
+  (13px, now 28; for a finger it was already). Nothing moves or looks different.
+
+### Upgrading
+
+- Nothing to change. Before turning on `pageFixedToScreen`, give the page's bar
+  `bottom: var(--ik-app-tabs-height, 0px)`: at `bottom: 0` the tab bar covers it.
+- An application that clears stores in `onUserApplied` for another workspace
+  clears them in `onWorkspaceSwitched` too.
+
 ## 3.13.0 — 2026-12-27
 
 A minor release: the API tokens of the workspace in use, a live stream that
