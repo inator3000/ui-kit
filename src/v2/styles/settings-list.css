@@ -75,7 +75,8 @@
 .ik-settings-list-table__c-menu { width: 46px; }
 .ik-settings-list-table th { position: sticky; top: 0; z-index: 2; height: 36px; padding: 0 8px; border-bottom: 1px solid var(--color-border); background: var(--color-surface-raised); color: var(--color-text-dim); font-family: var(--ik-font-mono, ui-monospace, monospace); font-size: 10.5px; font-weight: 500; letter-spacing: .08em; text-align: left; text-transform: uppercase; white-space: nowrap; }
 .ik-settings-list-table th:first-child, .ik-settings-list-table td:first-child { padding: 0 6px 0 var(--ik-settings-list-inset); }
-.ik-settings-list-table__sort { display: inline-flex; align-items: center; gap: 3px; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+/* Pressed 6px above and below its word: the head row stays 36px. */
+.ik-settings-list-table__sort { display: inline-flex; align-items: center; gap: 3px; margin: -6px 0; padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
 .ik-settings-list-table__sort:hover, th[aria-sort='ascending'] .ik-settings-list-table__sort, th[aria-sort='descending'] .ik-settings-list-table__sort { color: var(--color-text-strong); font-weight: 600; }
 .ik-settings-list-table td { height: 38px; padding: 0 8px; border-bottom: 1px solid var(--color-border); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (hover: hover) { .ik-settings-list-table__row:hover td { background: rgba(255, 255, 255, .035); } }

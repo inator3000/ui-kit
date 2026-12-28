@@ -1254,9 +1254,12 @@ installSubmitShortcut()
   margin-inline-end: calc(-1 * var(--ik-app-bar-bleed));
 }
 
+/* Pressed 6px above and below its line, which is 22px in some apps; the bar
+   is no taller for it. */
 .ik-app__home--bar {
   flex: 1 1 auto;
-  padding: 0;
+  margin-block: -6px;
+  padding: 6px 0;
   text-align: left;
 }
 

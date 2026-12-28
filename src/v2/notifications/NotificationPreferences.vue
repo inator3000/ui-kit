@@ -679,19 +679,19 @@ function setQuiet(change: { from?: string, to?: string }) {
   .ik-notification-prefs__column > .ik-check {
     min-height: 44px;
   }
+}
 
-  /* The ⓘ: hit 8px past its glyph at the sides and 10px above, 5px below,
-     where the All box's cell begins (that cell comes later in the page, so
-     it is drawn, and hit, over anything of the ⓘ that would reach it). */
-  .ik-notification-prefs__about :deep(.ik-info-tip__trigger) {
-    position: relative;
-  }
+/* The ⓘ: hit 8px past its glyph at the sides and 10px above, 5px below,
+   where the All box's cell begins (that cell comes later in the page, so
+   it is drawn, and hit, over anything of the ⓘ that would reach it). */
+.ik-notification-prefs__about :deep(.ik-info-tip__trigger) {
+  position: relative;
+}
 
-  .ik-notification-prefs__about :deep(.ik-info-tip__trigger)::after {
-    position: absolute;
-    inset: -10px -8px -5px;
-    content: '';
-  }
+.ik-notification-prefs__about :deep(.ik-info-tip__trigger)::after {
+  position: absolute;
+  inset: -10px -8px -5px;
+  content: '';
 }
 
 /* A row of the table is lit, as a list row is (its underlay, the kit's
