@@ -1558,7 +1558,8 @@ backend without that endpoint uses the separately named `AuthStoreControllerWith
 and `AuthStoreControllerWithoutRevoke` contracts. Capability-driven adapters
 can use the corresponding `AuthStoreControllerCapability*` union types and
 check `canLogoutEverywhere`. Never substitute ordinary logout for revoke-all.
-App-specific account/workspace binding belongs in `onUserApplied`; a bounded
+App-specific account/workspace binding belongs in `onUserApplied` and, for a
+switch to another workspace, `onWorkspaceSwitched`; a bounded
 flush that must still have valid credentials belongs in `beforeLogout`.
 
 Use `useAuthPageController` to remove public-page request generations and

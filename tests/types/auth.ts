@@ -64,6 +64,11 @@ createAuthStoreController({
     context.previousWorkspaceId satisfies string | null
     context.activeWorkspaceId satisfies string | null
   },
+  onWorkspaceSwitched: (context) => {
+    context.user satisfies User | null
+    context.previousWorkspaceId satisfies string | null
+    context.activeWorkspaceId satisfies string | null
+  },
   beforeLogout: async () => {},
 })
 

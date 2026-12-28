@@ -367,6 +367,24 @@ new active workspace after synchronization; `beforeLogout` runs before the
 session is invalidated. Use these hooks for domain-store rebinding or a
 bounded best-effort flush, while keeping endpoint and product policy local.
 
+`onUserApplied` is not called when the user picks another workspace
+(`setActiveWorkspace`, the account menu's switcher). `WorkspaceScoped` sets
+the page up anew then, but a store or a connection that outlives the page
+keeps the old workspace's data: clear it in
+`onWorkspaceSwitched({ user, previousWorkspaceId, activeWorkspaceId })`,
+which runs at each change of workspace, before the new page is drawn.
+
+```ts
+const auth = createAuthStoreController<User, EntityId>({
+  // ...
+  onUserApplied: (user, context) => {
+    if (user?.id !== context.previousUser?.id
+      || context.activeWorkspaceId !== context.previousWorkspaceId) useTasksStore().clear()
+  },
+  onWorkspaceSwitched: () => useTasksStore().clear(),
+})
+```
+
 Public login and registration pages can use `useAuthPageController`:
 
 ```ts

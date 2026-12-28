@@ -531,3 +531,29 @@ test('originRefusalTarget links only to a configured address, keeping the page',
     undefined,
   )
 })
+
+test('auth store tells the app of a workspace switch, once per switch, before anything is drawn for the new one', async () => {
+  const switched = []
+  const applied = []
+  const { instance } = controller({
+    onUserApplied: () => applied.push('user'),
+    onWorkspaceSwitched: context => switched.push({ ...context, active: instance.activeWorkspaceId.value }),
+  })
+  await instance.bootstrap()
+  assert.deepEqual(switched, [], 'a session that loads is not a switch')
+
+  assert.equal(instance.setActiveWorkspace('workspace-2'), 'workspace-2')
+  assert.deepEqual(switched, [{
+    user: { id: 'user-1', workspace: 'workspace-1' },
+    previousWorkspaceId: 'workspace-1',
+    activeWorkspaceId: 'workspace-2',
+    active: 'workspace-2',
+  }])
+
+  instance.setActiveWorkspace('workspace-2')
+  assert.equal(switched.length, 1, 'the workspace already open is no switch')
+  assert.deepEqual(applied, ['user'], 'a switch applies no user')
+
+  await instance.logout()
+  assert.equal(switched.length, 1, 'a sign-out is onUserApplied\'s')
+})

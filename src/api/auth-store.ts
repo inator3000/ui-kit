@@ -63,6 +63,12 @@ export interface AuthUserAppliedContext<User, WorkspaceId> {
   activeWorkspaceId: WorkspaceId | null
 }
 
+export interface AuthWorkspaceSwitchedContext<User, WorkspaceId> {
+  user: User | null
+  previousWorkspaceId: WorkspaceId | null
+  activeWorkspaceId: WorkspaceId | null
+}
+
 export interface AuthStoreControllerOptions<User, WorkspaceId> {
   loadUser: () => Promise<User>
   hasCredentials: () => boolean
@@ -72,10 +78,21 @@ export interface AuthStoreControllerOptions<User, WorkspaceId> {
   revokeAllSessions: () => Promise<unknown>
   workspace: AuthWorkspaceAdapter<User, WorkspaceId>
   messages?: Partial<AuthStoreMessages>
+  /**
+   * A user was loaded, saved or signed out. Not called when the user picks
+   * another workspace (`setActiveWorkspace`): that is `onWorkspaceSwitched`.
+   */
   onUserApplied?: (
     user: User | null,
     context: AuthUserAppliedContext<User, WorkspaceId>,
   ) => void
+  /**
+   * `setActiveWorkspace` made another workspace the active one: clear here what
+   * outlives a page (a store's rows, an open connection). It runs at once,
+   * before the page of the new workspace is drawn, and not when the
+   * workspace stays the same.
+   */
+  onWorkspaceSwitched?: (context: AuthWorkspaceSwitchedContext<User, WorkspaceId>) => void
   beforeLogout?: () => void | Promise<void>
   isAuthFailure?: (error: unknown) => boolean
 }
@@ -188,6 +205,7 @@ export function createAuthStoreController<User, WorkspaceId>({
   workspace,
   messages: messageOverrides,
   onUserApplied,
+  onWorkspaceSwitched,
   beforeLogout,
   isAuthFailure,
 }: AuthStoreControllerCapabilityOptions<User, WorkspaceId>): AuthStoreControllerCapability<User, WorkspaceId> {
@@ -245,8 +263,13 @@ export function createAuthStoreController<User, WorkspaceId>({
   }
 
   const setActiveWorkspace = (id: WorkspaceId | null) => {
-    activeWorkspaceId.value = workspace.setActiveWorkspace(id)
-    return activeWorkspaceId.value
+    const previousWorkspaceId = activeWorkspaceId.value
+    const next = workspace.setActiveWorkspace(id)
+    activeWorkspaceId.value = next
+    if (next !== previousWorkspaceId) {
+      onWorkspaceSwitched?.({ user: user.value, previousWorkspaceId, activeWorkspaceId: next })
+    }
+    return next
   }
 
   const session = createSessionController<User>({

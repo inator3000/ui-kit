@@ -122,6 +122,7 @@ export {
   type AuthStoreMessage,
   type AuthStoreMessagesWithoutRevoke,
   type AuthUserAppliedContext,
+  type AuthWorkspaceSwitchedContext,
   type AuthWorkspaceAdapter,
 } from './auth-store'
 export {
