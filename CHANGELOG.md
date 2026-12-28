@@ -30,9 +30,9 @@ every brand.
 - `Button`: the main button's label is at 4.5:1 or more on every surface with
   every brand. todoinator's clay (4.12:1 at worst) and deviceinator's red
   (3.65:1) are lightened for it as far as it takes; every other brand's label
-  keeps its colour. Only the main button: other text in the brand's colour (a
-  focused field's label, a column's badge) stays the brand itself, which is short
-  of 4.5:1 for these two on a raised surface.
+  keeps its colour. Only the main button: other text in the brand's colour stays
+  the brand itself. On a raised surface a column's badge is short of 4.5:1 for
+  both of these, a focused field's label for deviceinator only.
 
 ### Upgrading
 
