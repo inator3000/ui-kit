@@ -186,6 +186,7 @@
       <AppPullToRefresh
         :bare="layout !== 'phone' || surface"
         :disabled="!pullToRefresh"
+        :fixed-to-screen="pageFixedToScreen"
         :scroll-target="phoneScroll"
         indicator-top="64px"
         @refresh="reloadPage"
@@ -464,6 +465,13 @@ const props = withDefaults(defineProps<{
   /** A phone's pull down at the top of the page reloads it. */
   pullToRefresh?: boolean
   /**
+   * On a phone a `position: fixed` element of the page (an editor's Save bar)
+   * is held to the screen, as on a desktop. Without it the pull to refresh
+   * holds it to the page: on a long one it stands at the page's end. The
+   * element clears the tab bar with `bottom: var(--ik-app-tabs-height, 0px)`.
+   */
+  pageFixedToScreen?: boolean
+  /**
    * The global search's sources (`createApiSearchSource`, `navSearchSource`):
    * with any, the sidebar's "Search /" and the phone bar's magnifier, and
    * "/" or Ctrl K / ⌘ K on every signed-in page open it (GlobalSearch),
@@ -532,6 +540,7 @@ const props = withDefaults(defineProps<{
   persistSidebar: true,
   sidebarStorageKey: 'inator:app-layout:sidebar-collapsed',
   pullToRefresh: true,
+  pageFixedToScreen: false,
   search: () => [],
   searchLayout: 'palette',
   searchNamespace: undefined,

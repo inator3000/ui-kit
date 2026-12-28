@@ -1,5 +1,5 @@
 <template>
-  <div ref="root" class="ik-pull-refresh" :class="{ 'ik-pull-refresh--bare': bare }">
+  <div ref="root" class="ik-pull-refresh" :class="{ 'ik-pull-refresh--bare': bare, 'ik-pull-refresh--screen': fixedToScreen }">
     <Teleport to="body">
       <div
         v-if="!bare"
@@ -38,6 +38,11 @@ const props = withDefaults(defineProps<{
    * one wrapper around its page this way, and the page is never set up anew.
    */
   bare?: boolean
+  /**
+   * The page is moved with `top`, not `transform`: a `position: fixed`
+   * element in it is held to the screen, where `transform` holds it to the page.
+   */
+  fixedToScreen?: boolean
   scrollTarget?: HTMLElement | null
   indicatorTop?: string
   pullLabel?: string
@@ -46,6 +51,7 @@ const props = withDefaults(defineProps<{
 }>(), {
   disabled: false,
   bare: false,
+  fixedToScreen: false,
   scrollTarget: null,
   indicatorTop: '12px',
   pullLabel: 'Pull to refresh',
@@ -81,10 +87,14 @@ const indicatorStyle = computed(() => {
   }
 })
 
-const contentStyle = computed(() => ({
-  transform: `translate3d(0, ${refreshing.value ? 88 : pullDistance.value}px, 0)`,
-  transition: dragging.value ? 'none' : 'transform 180ms ease',
-}))
+const contentStyle = computed(() => {
+  const down = `${refreshing.value ? 88 : pullDistance.value}px`
+  const property = props.fixedToScreen ? 'top' : 'transform'
+  return {
+    [property]: props.fixedToScreen ? down : `translate3d(0, ${down}, 0)`,
+    transition: dragging.value ? 'none' : `${property} 180ms ease`,
+  }
+})
 </script>
 
 <style>
@@ -105,6 +115,14 @@ const contentStyle = computed(() => ({
   flex: 1 1 auto;
   min-height: 100%;
   will-change: transform;
+}
+
+/* No transform, so no hold on the page's fixed elements; its layers stay under
+   the shell's tab bar, as with one. */
+.ik-pull-refresh--screen > .ik-pull-refresh__content {
+  position: relative;
+  isolation: isolate;
+  will-change: auto;
 }
 
 .ik-pull-refresh__indicator {

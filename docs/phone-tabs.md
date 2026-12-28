@@ -80,6 +80,13 @@ open.
 Sign out in More asks first (the kit's confirm sheet). The words are props: `signOutConfirmTitle`,
 `signOutConfirmText`, `signOutConfirmLabel`. `moreLabel` names the More tab and its sheet.
 
+## A bar of the page's own
+
+A page's `position: fixed` bar (an editor's Save) is held to the page on a phone, by the pull to
+refresh around it, and stands at the end of a long one. With `pageFixedToScreen` on `AppScaffold`
+it is held to the screen, as on a desktop. Give it `bottom: var(--ik-app-tabs-height, 0px)` first:
+at `bottom: 0` the tab bar covers it. `--ik-page-bottom` on the page keeps its last row clear of both.
+
 ## Styles
 
 - `phoneTabsStyle="docked"` (the default): a strip along the foot, over the safe area.
