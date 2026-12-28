@@ -372,7 +372,9 @@ bounded best-effort flush, while keeping endpoint and product policy local.
 the page up anew then, but a store or a connection that outlives the page
 keeps the old workspace's data: clear it in
 `onWorkspaceSwitched({ user, previousWorkspaceId, activeWorkspaceId })`,
-which runs at each change of workspace, before the new page is drawn.
+which runs at each `setActiveWorkspace` that changes the workspace, before the
+new page is drawn. A user loaded again into another workspace (the old one is
+gone) is `onUserApplied`'s, as the example shows.
 
 ```ts
 const auth = createAuthStoreController<User, EntityId>({
