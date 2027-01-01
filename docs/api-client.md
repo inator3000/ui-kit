@@ -512,6 +512,24 @@ try {
 }
 ```
 
+## Saving only changed fields
+
+Import `changedFields` from `@inator3000/ui-kit/v2`. Take an independent
+snapshot of the editable fields when opening the form. Apply the same
+normalization to that snapshot and to the draft before comparing them.
+
+```ts
+const patch = changedFields({ label: 'Blue', note: 'old' }, { label: 'Blue', note: '' })
+// { note: '' }: clear the note, leave the label alone
+```
+
+Use plain JSON values (convert dates to strings first). Absent and
+`undefined` fields are omitted. Changed objects and arrays are sent whole:
+only include such fields when the form owns their entire contents. Send the
+record version separately for conflict detection. Use `recordChange` and
+`RecordChangedNotice` for a refused save; keep the draft until the user
+chooses to reload.
+
 ## Request behavior
 
 - Authenticated requests add the current bearer token by default.

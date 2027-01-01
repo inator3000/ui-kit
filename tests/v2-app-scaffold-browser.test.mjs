@@ -352,3 +352,15 @@ test('surface content fills the pane edge to edge, on a desktop and a phone', { 
     assert.equal(g.page.bottom, viewport.height)
   }
 })
+
+test('the explicit home name is used on desktop, phone bar and drawer', { skip }, async () => {
+  const homeAriaLabel = 'My studio — Start'
+  const home = page.getByRole('link', { name: homeAriaLabel, exact: true })
+  await show(DESKTOP, { homeAriaLabel })
+  assert.equal(await home.count(), 1)
+  await show(PHONE, { homeAriaLabel })
+  assert.equal(await home.count(), 1)
+  await page.click('button[aria-label="Open menu"]')
+  await page.waitForSelector('dialog[open]')
+  assert.equal(await page.getByRole('dialog').getByRole('link', { name: homeAriaLabel, exact: true }).count(), 1)
+})

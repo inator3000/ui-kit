@@ -57,7 +57,7 @@ const withArt = (source: string) => `${source.trim()}\n\n<!-- DemoAuthArt.vue --
         <td><code>AuthPageTemplate</code></td>
         <td><code>logo-name</code>, <code>mode</code> login · register, <code>eyebrow</code>, <code>title</code>, <code>description</code> (the root's <code>tagline</code>)</td>
         <td><code>#background</code>, the default slot, <code>#footer</code></td>
-        <td>The stage the viewport's height (<code>--ik-auth-min-height</code>), the card (a v2 <code>Card</code>, 340px, glass) centred above the <code>BrandFooter</code>: the logo, the eyebrow, the <code>&lt;h1&gt;</code> naming the card, the description; the footer's link not underlined until hovered. With the sign-in form the card is the root's 375px. Not ported: <code>backdrop</code>, <code>logo-size</code>, <code>logo-color</code>, <code>#brand</code>; <code>AuthLayout</code> and <code>AuthCard</code> (this is them).</td>
+        <td>The stage the viewport's height (<code>--ik-auth-min-height</code>), the card (a v2 <code>Card</code>, 340px, glass) centred above the <code>BrandFooter</code>: the logo, the eyebrow, the <code>&lt;h1&gt;</code> naming the card, the description; the footer's link underlined even at rest (unreleased, after 3.14.0). With the sign-in form the card is the root's 375px. Not ported: <code>backdrop</code>, <code>logo-size</code>, <code>logo-color</code>, <code>#brand</code>; <code>AuthLayout</code> and <code>AuthCard</code> (this is them).</td>
       </tr>
       <tr>
         <td><code>AuthBackdrop</code></td>

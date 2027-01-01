@@ -508,3 +508,8 @@ test('the router lifecycle from v2 sends a private route to sign-in, a signed-in
   afterEach(privateRoute)
   assert.equal(titleDocument.title, 'Private - Testinator3000')
 })
+
+test('a custom brand without a label does not borrow the default wordmark', async () => {
+  await mountScaffold('/', {}, { slots: { brand: () => h('span', 'My studio') } })
+  assert.equal(accessibleName(document.querySelector('.ik-app__home')), 'Go to home')
+})
