@@ -45,12 +45,13 @@ const focused = () => page.evaluate(() => {
 const drawerOpen = () => page.evaluate(() => !!document.querySelector('dialog[open]'))
 
 test('the phone\'s ☰ opens the nav in a drawer that keeps the keyboard inside, and Escape gives focus back', { skip }, async () => {
-  await show(PHONE)
+  await show(PHONE, { brandName: 'Pace' })
+  assert.equal(await page.getByRole('link', { name: /Paceinator3000.*home/i }).count(), 1)
   await page.focus('button[aria-label="Open menu"]')
   await page.keyboard.press('Enter')
   await page.waitForTimeout(350)
   assert.equal(await drawerOpen(), true)
-  assert.deepEqual(await focused(), { inDrawer: true, name: 'Go to home' }, 'focus starts on its first link')
+  assert.deepEqual(await focused(), { inDrawer: true, name: 'Paceinator3000 — Go to home' }, 'focus starts on its first link')
   assert.equal(await page.getAttribute('button[aria-label="Open menu"]', 'aria-expanded'), 'true')
 
   const visited = new Set()

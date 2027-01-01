@@ -149,3 +149,9 @@ test('create account: Enter does nothing while the password is short and sends t
   await settle()
   assert.deepEqual(await page.evaluate(() => window.sent.splice(0)), [{ invite: 'WI-AAAA', username: 'sam', email: '', password: 'Abcdefgh-12' }])
 })
+
+test('on touch screens the sign-in link stands out from its sentence without colour or hover', { skip }, async () => {
+  await phone.evaluate(() => window.showForm('up'))
+  const link = phone.getByRole('link', { name: 'sign in', exact: true })
+  assert.match(await link.evaluate(a => getComputedStyle(a).textDecorationLine), /underline/)
+})

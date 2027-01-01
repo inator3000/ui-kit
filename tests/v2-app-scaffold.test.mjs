@@ -139,8 +139,9 @@ test('a Ctrl or Cmd click on a nav link is left to the browser (a new tab), the 
 })
 
 test('the brand is a link home', async () => {
-  const { router } = await mountScaffold('/rules')
-  const home = [...document.querySelectorAll('a')].find(link => accessibleName(link) === 'Go to home')
+  const { router } = await mountScaffold('/rules', { brandName: 'Pace' })
+  const home = document.querySelector('.ik-app__home')
+  assert.match(accessibleName(home), /Paceinator3000.*home/i)
   assert.equal(home.getAttribute('href'), '/')
   click(home)
   await settle()

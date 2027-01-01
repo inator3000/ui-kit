@@ -44,7 +44,7 @@
     v-bind="$attrs"
   >
     <aside v-if="layout === 'desktop'" class="ik-app__sidebar">
-      <a class="ik-app__home" :href="homeHref" :aria-label="homeAriaLabel" @click="goHome">
+      <a class="ik-app__home" :href="homeHref" :aria-label="homeLabel()" @click="goHome">
         <img
           v-if="collapsed"
           class="ik-app__favicon"
@@ -145,7 +145,7 @@
       >
         <component :is="icons.menu" />
       </button>
-      <a class="ik-app__home ik-app__home--bar" :href="homeHref" :aria-label="homeAriaLabel" @click="goHome">
+      <a class="ik-app__home ik-app__home--bar" :href="homeHref" :aria-label="homeLabel()" @click="goHome">
         <slot name="brand" :collapsed="false"><InatorLogo :name="brandName" :size="20" /></slot>
       </a>
       <template v-if="searching">
@@ -236,7 +236,7 @@
       @click="drawerDialog.onClick"
     >
       <div ref="drawerPanel" class="ik-app__drawer-panel">
-        <a class="ik-app__home" :href="homeHref" :aria-label="homeAriaLabel" @click="goHome">
+        <a class="ik-app__home" :href="homeHref" :aria-label="homeLabel()" @click="goHome">
           <slot name="brand" :collapsed="false"><InatorLogo :name="brandName" :size="20" /></slot>
         </a>
         <nav class="ik-app__nav" :aria-label="navLabel">
@@ -532,7 +532,7 @@ const props = withDefaults(defineProps<{
   faviconSrc: '/favicon.svg',
   faviconAlt: 'App icon',
   faviconSize: 32,
-  homeAriaLabel: 'Go to home',
+  homeAriaLabel: undefined,
   navLabel: 'Main',
   openMenuLabel: 'Open menu',
   collapseLabel: 'Collapse sidebar',
@@ -563,7 +563,7 @@ const emit = defineEmits<{
   selectWorkspace: [id: string | number]
 }>()
 
-defineSlots<{
+const slots = defineSlots<{
   /** The page, inside the frame. */
   default?(): unknown
   /** A public page (sign-in, sign-up), without the frame. */
@@ -614,6 +614,12 @@ const frameStyle = computed(() => {
 const modalRoute = useModalRoute()
 const currentKey = computed(() => props.current
   ?? activeMenuKey((modalRoute.open.value ? modalRoute.page.value?.path : route?.path) ?? '/', props.nav, props.bottomNav))
+
+// Keep the visible wordmark in the link name for voice control. A custom
+// brand can give its own name with homeAriaLabel; don't invent a wordmark for it.
+function homeLabel() {
+  return props.homeAriaLabel ?? (slots.brand ? 'Go to home' : `${props.brandName}inator3000 — Go to home`)
+}
 
 const homeHref = computed(() => {
   try {

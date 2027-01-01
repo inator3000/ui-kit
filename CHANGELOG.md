@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- v2: links in the sign-in and registration prompts are underlined before
+  hover. The default home link name includes the visible wordmark on the
+  desktop, phone and in the drawer. Explicit labels still take precedence.
+
 ## 3.14.0 — 2026-12-28
 
 A minor release: a page's own Save bar that stays in view on a phone, a hook for

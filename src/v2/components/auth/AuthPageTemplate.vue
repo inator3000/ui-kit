@@ -182,10 +182,8 @@ installSubmitShortcut()
 
 .ik-auth__footer a {
   color: var(--color-brand, var(--color-text));
-  text-decoration: none;
+  text-decoration: underline;
 }
-
-.ik-auth__footer a:hover { text-decoration: underline; }
 
 .ik-auth__footer a:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 80%, transparent);
