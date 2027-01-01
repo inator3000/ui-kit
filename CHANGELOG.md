@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- v2: `changedFields(initial, draft)` returns just the changed editable fields for
+  a PATCH, including intentional clears. Compare independent normalized JSON
+  snapshots; changed lists and objects are sent as a whole. Keep using the
+  record version for conflict detection.
+
 - v2: links in the sign-in and registration prompts are underlined before
   hover. The default home link name includes the visible wordmark on the
   desktop, phone and in the drawer. Explicit labels still take precedence.
