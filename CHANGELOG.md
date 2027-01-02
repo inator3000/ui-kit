@@ -4,14 +4,27 @@
 
 ## 3.15.0 — 2027-01-02
 
+A minor release: send only the fields a person edited and make account
+and home links easier to identify.
+
+### Added
+
 - v2: `changedFields(initial, draft)` returns just the changed editable fields for
   a PATCH, including intentional clears. Compare independent normalized JSON
   snapshots; changed lists and objects are sent as a whole. Keep using the
   record version for conflict detection.
 
+### Fixed
+
 - v2: links in the sign-in and registration prompts are underlined before
   hover. The default home link name includes the visible wordmark on the
   desktop, phone and in the drawer. Explicit labels still take precedence.
+
+### Upgrading
+
+No code changes required. If a test finds the default home link by its
+exact accessible name, include the wordmark before “ — Go to home”.
+A custom `#brand` slot still gets “Go to home” unless you set `homeAriaLabel`.
 
 ## 3.14.0 — 2026-12-28
 

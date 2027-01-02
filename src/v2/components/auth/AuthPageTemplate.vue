@@ -39,8 +39,8 @@
 // the eyebrow (12px monospace capitals on a 19.2px line, 6px under the
 // logo), the `<h1>` title (18px, 14px under them) naming the card, the
 // description (13px, 6px under it); 18px to the form in the default slot;
-// the `#footer` line (a link to the other page, not underlined until
-// hovered) 16px under it, 13px on a 20.8px line, muted, links in the brand
+// the `#footer` line (a link to the other page, underlined even at
+// rest) 16px under it, 13px on a 20.8px line, muted, links in the brand
 // colour. The head and the footer have the root template's heights, so the
 // sign-in card is the root's 375px.
 //

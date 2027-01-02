@@ -451,7 +451,10 @@ const props = withDefaults(defineProps<{
   faviconSrc?: string
   faviconAlt?: string
   faviconSize?: number
-  /** The name of the brand's link home. */
+  /**
+   * The name of the brand's link home. Defaults to “{brandName}inator3000 — Go to home”.
+   * With a custom `#brand` slot it defaults to “Go to home”; include your wordmark here.
+   */
   homeAriaLabel?: string
   /** The name of the nav and of the phone's drawer. */
   navLabel?: string
