@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.15.0 — 2027-01-02
+
 - v2: `changedFields(initial, draft)` returns just the changed editable fields for
   a PATCH, including intentional clears. Compare independent normalized JSON
   snapshots; changed lists and objects are sent as a whole. Keep using the
